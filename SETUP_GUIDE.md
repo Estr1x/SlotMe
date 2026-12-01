@@ -2,11 +2,7 @@
 
 A web-based Student Consultation Booking System built with **PHP**, **MySQL**, and **Apache** implementing all 19 Use Cases (`UC-01` to `UC-19`) and compulsory code modifications (`D3` & `D4`).
 
-## Setup Instructions (Apache / XAMPP / Laragon)
-1. Extract the `consultation-system` folder into your Apache web root (`C:\xampp\htdocs\` or `www/`).
-2. Start **Apache** and **MySQL** in your control panel.
-3. Open `http://localhost/phpmyadmin` and import `database.sql`.
-4. Open `http://localhost/consultation-system/` in your browser.
+
 
 ## Demo Accounts (Default Password: `password`)
 | Role | Email | Password |
