@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+config.local.php
+vendor/
+node_modules/
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

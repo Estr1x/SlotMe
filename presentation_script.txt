@@ -1,0 +1,152 @@
+SLOTME PRESENTATION SCRIPT
+Maximum presentation time: 15 minutes
+Planned presentation: about 13 minutes, leaving time for questions.
+Each presenter speaks for no more than 5 minutes.
+Presenter 3 is the only person who operates the system demo.
+
+PRESENTERS
+Presenter 1: ?
+Presenter 2: ?
+Presenter 3: ?
+
+
+PRESENTER 1 - INTRODUCTION, USE CASE DIAGRAM, CLASS DIAGRAM
+Time: 0:00-4:00 (4 minutes)
+
+"Asaalam and good afternoon everyon. Today our group, DevBros will present about our  project named SlotMe, a Student Consultation
+Booking System.
+
+We will present the system design first, then go straight to a live demo.
+
+
+[Show the use-case diagram.]
+
+The use-case diagram has three actors. Students can ...(tgk student punya use case). Lecturers can (tgk lecturer punya use case). 
+Administrators can (tgk admin punya use case).
+
+Search and filter extends viewing available slots. Prevent double-booking is
+part of requesting a consultation. Rejecting a request is an extension of
+updating its status. These relationships match the FR descriptions.
+
+[Show the class diagram.]
+
+The class diagram shows User as the common account, with Student, Lecturer,
+and Administrator roles. A Lecturer creates consultation slots and receives
+consultation requests. A Student makes requests for slots.
+
+Consultation stores the topic, type, participant details, status, and any
+rejection reason or meeting link. ConsultationSlot stores the lecturer, time,
+allowed formats, and location. Notification stores updates for each user.
+
+The status and consultation-type values are limited to the choices following the D1 and
+D2. now ill pass on to the next presentor"
+
+[Hand over to Presenter 2.]
+
+
+PRESENTER 2 - SEQUENCE DIAGRAMS AND ER DIAGRAM
+Time: 4:00-8:00 (4 minutes)
+
+(Database, security, and compatibility are explained as part of this section.)
+
+"[Show the request-consultation sequence diagram.]
+
+First, the student submits a slot, topic, consultation format, and individual
+or group choice. The system checks the slot again at booking time. If it is
+still available, the system reserves it and creates a Pending consultation.
+If another student has already booked it, the request is refused.
+
+[Show the update-consultation-status sequence diagram.]
+
+The lecturer views the request and chooses an allowed status change. Pending
+can become Approved or Rejected. Approved can become Completed. Other status
+changes are refused. Rejection releases the slot and can include a reason for
+the student. The system also creates in-app notifications.
+
+[Show the entity-relationship diagram.]
+
+The MySQL database follows the ER diagram. The main tables are users, students,
+lecturers, consultation_slots, consultations, and notifications. Student and
+lecturer details extend the user record. One lecturer can have many slots. A
+student can have many consultations, and each consultation refers to one slot.
+Rejected and cancelled consultations remain in history, while their slots can
+be booked again.
+
+To prevent double-booking, the system locks and checks a slot inside a
+database transaction. The database also ensures that only one Pending or
+Approved consultation can use the same slot at a time.
+
+For security, passwords are stored as hashes. Database queries use prepared
+statements. The application checks roles, validates form input, uses CSRF(Cross-Site Request Forgery)
+tokens, and escapes displayed content. Deactivated users cannot log in.
+
+For compatibility, the pages are responsive for desktop and mobile browsers.
+The system uses PHP and MySQL. Online consultations use an external meeting
+link; video calls are not hosted by SlotMe.
+
+my friend will now demonstrate the main workflow. 
+
+[Hand over to Presenter 3.]
+
+
+PRESENTER 3 - LIVE DEMO ONLY
+Time: 8:00-13:00 (5 minutes maximum)
+
+[Before starting: have working administrator and lecturer accounts ready. Keep
+prepared student details (name, email, student number, and password) ready.
+Use a future date and time. Presenter 3 alone controls the browser and performs
+all steps.]
+
+[0:00-0:15 | Sign in as the administrator and open Add an account.]
+
+"First, I will use the administrator account to create a student account."
+
+[0:15-0:55 | Create a student account using the prepared name, email, student
+number, and password. Submit.]
+
+"The administrator creates student and lecturer accounts. The new student can
+now sign in using this account."
+
+[0:55-1:10 | Log out. Sign in as the prepared lecturer account.]
+
+[1:10-1:50 | Open Publish availability. Enter a future date and start and end
+times. Allow Online consultations and submit.]
+
+"The lecturer publishes an online consultation time. The system checks that
+the time is in the future and does not overlap another slot."
+
+[1:50-2:05 | Log out. Sign in using the student account just created.]
+
+[2:05-2:50 | Find the lecturer's slot. Enter a topic, choose Online, choose
+Individual or Group, enter the attendee count if Group is selected, and submit.]
+
+"The student finds the open time and sends a request. The request starts as
+Pending."
+
+[2:50-3:05 | Log out. Sign in again as the lecturer and open Student requests.]
+
+[3:05-3:45 | Approve the Pending online request and enter a valid meeting link.]
+
+"The lecturer reviews the request, approves it, and adds the online meeting
+link."
+
+[3:45-4:00 | Log out. Sign in again as the student and open My consultations.]
+
+[4:00-4:25 | Show the Approved status and meeting link.]
+
+"The student can see the updated status and open the link after approval."
+
+[4:25-4:50 | Cancel the Approved consultation and accept the confirmation.]
+
+"Cancelling releases the slot for another student. This completes the live
+demo."
+
+[4:50-5:00 | Finish. Do not start another workflow.]
+
+"Thank you for watching. We are happy to answer your questions."
+
+TIME CHECK
+Presenter 1: 4 minutes maximum
+Presenter 2: 4 minutes maximum
+Presenter 3: 5 minutes maximum; only presenter operating the live demo
+Planned total: about 13 minutes, with up to 2 minutes remaining for questions
