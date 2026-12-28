@@ -1,6 +1,47 @@
 <?php
 declare(strict_types=1);
 
+function record_slot_activity(
+    string $eventType,
+    int $actorUserId,
+    array $slot,
+    ?int $consultationId = null,
+    ?string $details = null
+): void {
+    global $pdo;
+    $stmt = $pdo->prepare(
+        'INSERT INTO slot_activity_log
+         (actor_user_id, event_type, slot_id, consultation_id, slot_date, start_time, end_time,
+          allows_face_to_face, allows_online, location, details)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    $stmt->execute([
+        $actorUserId,
+        $eventType,
+        $slot['slot_id'],
+        $consultationId,
+        $slot['slot_date'],
+        $slot['start_time'],
+        $slot['end_time'],
+        $slot['allows_face_to_face'],
+        $slot['allows_online'],
+        $slot['location'],
+        $details,
+    ]);
+}
+
+function slot_activity_snapshot(array $slot): array
+{
+    return [
+        'slot_date' => $slot['slot_date'],
+        'start_time' => $slot['start_time'],
+        'end_time' => $slot['end_time'],
+        'allows_face_to_face' => (bool)$slot['allows_face_to_face'],
+        'allows_online' => (bool)$slot['allows_online'],
+        'location' => $slot['location'],
+    ];
+}
+
 function handle_action(): void
 {
     global $pdo;
@@ -88,6 +129,7 @@ function handle_action(): void
                 $consultationId = (int)$pdo->lastInsertId();
                 $pdo->prepare('UPDATE consultation_slots SET is_booked = 1 WHERE slot_id = ?')->execute([$slotId]);
                 notify_user((int)$slot['lecturer_id'], $consultationId, 'REQUESTED', 'A student has requested your consultation slot.');
+                record_slot_activity('BOOKED', (int)$sessionUser['user_id'], $slot, $consultationId);
                 $pdo->commit();
             } catch (Throwable $exception) {
                 if ($pdo->inTransaction()) {
@@ -104,7 +146,9 @@ function handle_action(): void
             $pdo->beginTransaction();
             try {
                 $stmt = $pdo->prepare(
-                    'SELECT c.*, s.lecturer_id FROM consultations c JOIN consultation_slots s ON s.slot_id = c.slot_id
+                    'SELECT c.*, s.lecturer_id, s.slot_date, s.start_time, s.end_time, s.allows_face_to_face,
+                            s.allows_online, s.location
+                     FROM consultations c JOIN consultation_slots s ON s.slot_id = c.slot_id
                      WHERE c.consultation_id = ? AND c.student_id = ? FOR UPDATE'
                 );
                 $stmt->execute([$consultationId, $sessionUser['user_id']]);
@@ -116,6 +160,7 @@ function handle_action(): void
                 $pdo->prepare('UPDATE consultation_slots SET is_booked = 0 WHERE slot_id = ?')->execute([$consultation['slot_id']]);
                 notify_user((int)$consultation['lecturer_id'], $consultationId, 'CANCELLED', 'A student cancelled a consultation.');
                 notify_user((int)$sessionUser['user_id'], $consultationId, 'CANCELLED', 'Your consultation was cancelled.');
+                record_slot_activity('CANCELLED', (int)$sessionUser['user_id'], $consultation, $consultationId);
                 $pdo->commit();
             } catch (Throwable $exception) {
                 if ($pdo->inTransaction()) {
@@ -146,6 +191,16 @@ function handle_action(): void
                      VALUES (?, ?, ?, ?, ?, ?, ?)'
                 );
                 $stmt->execute([$sessionUser['user_id'], $date, $start, $end, $face, $online, $location ?: null]);
+                $slotId = (int)$pdo->lastInsertId();
+                record_slot_activity('SLOT_CREATED', (int)$sessionUser['user_id'], [
+                    'slot_id' => $slotId,
+                    'slot_date' => $date,
+                    'start_time' => $start,
+                    'end_time' => $end,
+                    'allows_face_to_face' => $face,
+                    'allows_online' => $online,
+                    'location' => $location ?: null,
+                ]);
                 $pdo->commit();
             } catch (Throwable $exception) {
                 if ($pdo->inTransaction()) {
@@ -164,10 +219,12 @@ function handle_action(): void
             try {
                 $pdo->prepare('SELECT user_id FROM users WHERE user_id = ? FOR UPDATE')->execute([$sessionUser['user_id']]);
                 $stmt = $pdo->prepare(
-                    'SELECT slot_id FROM consultation_slots WHERE slot_id = ? AND lecturer_id = ? AND is_active = 1 AND is_booked = 0 FOR UPDATE'
+                    'SELECT * FROM consultation_slots
+                     WHERE slot_id = ? AND lecturer_id = ? AND is_active = 1 AND is_booked = 0 FOR UPDATE'
                 );
                 $stmt->execute([$slotId, $sessionUser['user_id']]);
-                if (!$stmt->fetch()) {
+                $existingSlot = $stmt->fetch();
+                if (!$existingSlot) {
                     throw new AppException('Only your active, unbooked slots can be edited.');
                 }
                 $stmt = $pdo->prepare(
@@ -183,6 +240,19 @@ function handle_action(): void
                      allows_online = ?, location = ? WHERE slot_id = ?'
                 );
                 $stmt->execute([$date, $start, $end, $face, $online, $location ?: null, $slotId]);
+                $updatedSlot = array_merge($existingSlot, [
+                    'slot_date' => $date,
+                    'start_time' => $start,
+                    'end_time' => $end,
+                    'allows_face_to_face' => $face,
+                    'allows_online' => $online,
+                    'location' => $location ?: null,
+                ]);
+                $details = json_encode([
+                    'before' => slot_activity_snapshot($existingSlot),
+                    'after' => slot_activity_snapshot($updatedSlot),
+                ], JSON_THROW_ON_ERROR);
+                record_slot_activity('SLOT_UPDATED', (int)$sessionUser['user_id'], $updatedSlot, null, $details);
                 $pdo->commit();
             } catch (Throwable $exception) {
                 if ($pdo->inTransaction()) {
@@ -196,12 +266,25 @@ function handle_action(): void
         case 'delete_slot':
             require_role(['LECTURER']);
             $slotId = positive_int('slot_id');
-            $stmt = $pdo->prepare(
-                'UPDATE consultation_slots SET is_active = 0 WHERE slot_id = ? AND lecturer_id = ? AND is_booked = 0 AND is_active = 1'
-            );
-            $stmt->execute([$slotId, $sessionUser['user_id']]);
-            if ($stmt->rowCount() !== 1) {
-                throw new AppException('Only your active, unbooked slots can be deleted.');
+            $pdo->beginTransaction();
+            try {
+                $stmt = $pdo->prepare(
+                    'SELECT * FROM consultation_slots
+                     WHERE slot_id = ? AND lecturer_id = ? AND is_booked = 0 AND is_active = 1 FOR UPDATE'
+                );
+                $stmt->execute([$slotId, $sessionUser['user_id']]);
+                $slot = $stmt->fetch();
+                if (!$slot) {
+                    throw new AppException('Only your active, unbooked slots can be deleted.');
+                }
+                $pdo->prepare('UPDATE consultation_slots SET is_active = 0 WHERE slot_id = ?')->execute([$slotId]);
+                record_slot_activity('SLOT_REMOVED', (int)$sessionUser['user_id'], $slot);
+                $pdo->commit();
+            } catch (Throwable $exception) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $exception;
             }
             flash('Consultation slot deleted.');
             break;
@@ -218,7 +301,9 @@ function handle_action(): void
             $pdo->beginTransaction();
             try {
                 $stmt = $pdo->prepare(
-                    'SELECT c.*, s.lecturer_id FROM consultations c
+                    'SELECT c.*, s.lecturer_id, s.slot_date, s.start_time, s.end_time, s.allows_face_to_face,
+                            s.allows_online, s.location
+                     FROM consultations c
                      JOIN consultation_slots s ON s.slot_id = c.slot_id
                      WHERE c.consultation_id = ? AND s.lecturer_id = ? FOR UPDATE'
                 );
@@ -257,6 +342,7 @@ function handle_action(): void
                 $message = 'Your consultation was ' . strtolower($newStatus) . '.';
                 notify_user((int)$consultation['student_id'], $consultationId, $newStatus, $message);
                 notify_user((int)$sessionUser['user_id'], $consultationId, $newStatus, 'Consultation status updated to ' . strtolower($newStatus) . '.');
+                record_slot_activity($newStatus, (int)$sessionUser['user_id'], $consultation, $consultationId);
                 $pdo->commit();
             } catch (Throwable $exception) {
                 if ($pdo->inTransaction()) {

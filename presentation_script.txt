@@ -1,152 +1,153 @@
 SLOTME PRESENTATION SCRIPT
-Maximum presentation time: 15 minutes
-Planned presentation: about 13 minutes, leaving time for questions.
-Each presenter speaks for no more than 5 minutes.
+Maximum time: 15 minutes
+Plan: about 12 minutes, including handovers
+Three presenters; each part is no more than 5 minutes.
 Presenter 3 is the only person who operates the system demo.
 
 PRESENTERS
-Presenter 1: ?
-Presenter 2: ?
-Presenter 3: ?
+Presenter 1: Ahmad Afiq Bin Zainuddin
+Presenter 2: Mohammad Zulhairie Bin Zabidi
+Presenter 3: Muhammad Izzul Solihin Bin Azahar
+
+BEFORE THE PRESENTATION (not spoken)
+- Start Apache and MySQL.
+- Prepare working administrator, lecturer, and student demo accounts.
+- Make sure the lecturer can create a future consultation slot.
+- Have a test meeting link ready for an online consultation.
+- Presenter 3 controls the browser for the whole demo.
 
 
-PRESENTER 1 - INTRODUCTION, USE CASE DIAGRAM, CLASS DIAGRAM
-Time: 0:00-4:00 (4 minutes)
+PRESENTER 1 - USE CASE DIAGRAM AND CLASS DIAGRAM
+Time: 0:00-3:00 (3 minutes)
 
-"Asaalam and good afternoon everyon. Today our group, DevBros will present about our  project named SlotMe, a Student Consultation
+"Good morning. We are DevBros, and our project is SlotMe, a Student Consultation
 Booking System.
 
-We will present the system design first, then go straight to a live demo.
+We will skip the user-interface slides. First, we will explain the use case and
+design diagrams, then Presenter 3 will demonstrate the working system.
 
+Our use case diagram has three actors: Student, Lecturer, and Administrator.
+The student finds an open slot, requests a consultation, checks its status, and
+can cancel a Pending or Approved request.
 
-[Show the use-case diagram.]
+The lecturer creates and manages slots, reviews requests, and approves or
+rejects them. An approved consultation can later be marked Completed. The
+administrator creates and manages student and lecturer accounts.
 
-The use-case diagram has three actors. Students can ...(tgk student punya use case). Lecturers can (tgk lecturer punya use case). 
-Administrators can (tgk admin punya use case).
+The system also checks availability when a student books. This is important
+because two students must not book the same lecturer's time slot. The use cases
+map to the functional requirements in D1, from login and logout through booking,
+status updates, notifications, and the lecturer dashboard.
 
-Search and filter extends viewing available slots. Prevent double-booking is
-part of requesting a consultation. Rejecting a request is an extension of
-updating its status. These relationships match the FR descriptions.
+Now, the class diagram shows the main parts of the system. User is the common
+account class. Student, Lecturer, and Administrator are the three user roles.
+A lecturer creates consultation slots and receives consultation requests. A
+student makes consultation requests for slots. Each consultation stores its
+purpose, type, participant type, attendee count, status, and any rejection
+reason or meeting link.
 
-[Show the class diagram.]
+The diagram also includes notifications and the status, consultation-type, and
+participant-type values. A slot can have no active booking or one active
+Pending or Approved booking. Rejected and Cancelled consultations remain in
+the history, and the slot can be booked again.
 
-The class diagram shows User as the common account, with Student, Lecturer,
-and Administrator roles. A Lecturer creates consultation slots and receives
-consultation requests. A Student makes requests for slots.
-
-Consultation stores the topic, type, participant details, status, and any
-rejection reason or meeting link. ConsultationSlot stores the lecturer, time,
-allowed formats, and location. Notification stores updates for each user.
-
-The status and consultation-type values are limited to the choices following the D1 and
-D2. now ill pass on to the next presentor"
+These classes and relationships are reflected in our implementation. Presenter
+2 will explain how the sequence and database diagrams support these workflows."
 
 [Hand over to Presenter 2.]
 
 
-PRESENTER 2 - SEQUENCE DIAGRAMS AND ER DIAGRAM
-Time: 4:00-8:00 (4 minutes)
+PRESENTER 2 - SEQUENCE DIAGRAM, ER DIAGRAM, SECURITY, AND COMPATIBILITY
+Time: 3:00-7:00 (4 minutes)
 
-(Database, security, and compatibility are explained as part of this section.)
+"The first sequence diagram is Request Consultation. The student chooses an
+available slot and submits the topic, consultation format, and participant
+type. At the time of booking, the system checks the slot again. If it is still
+available, the system reserves it and creates a Pending consultation. If
+someone else has already booked it, the system tells the student that the slot
+is no longer available.
 
-"[Show the request-consultation sequence diagram.]
+The second sequence diagram is Update Consultation Status. The lecturer opens
+the requests and chooses an action. The system checks whether the status change
+is allowed. Pending can change to Approved or Rejected. Approved can change to
+Completed. Other changes are refused. Approval can include an online meeting
+link. Rejection releases the slot and can include a reason for the student.
+The system also sends an in-app notification.
 
-First, the student submits a slot, topic, consultation format, and individual
-or group choice. The system checks the slot again at booking time. If it is
-still available, the system reserves it and creates a Pending consultation.
-If another student has already booked it, the request is refused.
-
-[Show the update-consultation-status sequence diagram.]
-
-The lecturer views the request and chooses an allowed status change. Pending
-can become Approved or Rejected. Approved can become Completed. Other status
-changes are refused. Rejection releases the slot and can include a reason for
-the student. The system also creates in-app notifications.
-
-[Show the entity-relationship diagram.]
-
-The MySQL database follows the ER diagram. The main tables are users, students,
+The ER diagram is implemented with relational tables: users, students,
 lecturers, consultation_slots, consultations, and notifications. Student and
-lecturer details extend the user record. One lecturer can have many slots. A
-student can have many consultations, and each consultation refers to one slot.
-Rejected and cancelled consultations remain in history, while their slots can
-be booked again.
+lecturer records link to users. Each lecturer can have many slots. Each student
+can have many consultations, and every consultation refers to a slot.
+Primary and foreign keys connect the tables. Notifications belong to a user and
+can refer to a consultation.
 
-To prevent double-booking, the system locks and checks a slot inside a
-database transaction. The database also ensures that only one Pending or
-Approved consultation can use the same slot at a time.
+To stop double-booking, the application locks and rechecks a slot while it
+creates a booking. The database also enforces that only one Pending or Approved
+consultation can use a slot at a time. Cancelled and Rejected records are kept
+for history, and their slots are released.
 
-For security, passwords are stored as hashes. Database queries use prepared
-statements. The application checks roles, validates form input, uses CSRF(Cross-Site Request Forgery)
-tokens, and escapes displayed content. Deactivated users cannot log in.
+For security, passwords are stored as hashes. We use prepared database
+statements, role checks, CSRF tokens, input validation, and output escaping.
+Deactivated users cannot log in.
 
-For compatibility, the pages are responsive for desktop and mobile browsers.
-The system uses PHP and MySQL. Online consultations use an external meeting
-link; video calls are not hosted by SlotMe.
+For compatibility, the pages adjust to desktop and mobile screens and are
+designed for common browsers. The system uses PHP and MySQL. Online meetings use
+an external meeting link; calls are not hosted in SlotMe.
 
-my friend will now demonstrate the main workflow. 
+We followed D1 and D2 exactly for the system workflows and data model. The
+implementation maps to FR-01 through FR-34, the use-case diagram, the class and
+sequence diagrams, and the ER diagram. Presenter 3 will now demonstrate the
+main booking flow."
 
-[Hand over to Presenter 3.]
+[Hand over to Presenter 3. Presenter 3 alone operates the system.]
 
 
-PRESENTER 3 - LIVE DEMO ONLY
-Time: 8:00-13:00 (5 minutes maximum)
+PRESENTER 3 - LIVE SYSTEM DEMO
+Time: 7:00-12:00 (5 minutes maximum)
 
-[Before starting: have working administrator and lecturer accounts ready. Keep
-prepared student details (name, email, student number, and password) ready.
-Use a future date and time. Presenter 3 alone controls the browser and performs
-all steps.]
+[0:00-0:20 | Sign in as a lecturer using a prepared demo account.]
 
-[0:00-0:15 | Sign in as the administrator and open Add an account.]
+"I am signed in as a lecturer. I will publish a future consultation time."
 
-"First, I will use the administrator account to create a student account."
+[0:20-1:00 | Open Publish availability. Enter a future date, start and end
+times, a room, and the allowed consultation formats. Submit.]
 
-[0:15-0:55 | Create a student account using the prepared name, email, student
-number, and password. Submit.]
+"The lecturer chooses the time and the formats students may request. The
+system checks that the time is in the future and does not overlap another slot."
 
-"The administrator creates student and lecturer accounts. The new student can
-now sign in using this account."
+[1:00-2:00 | Log out and sign in as a student. Find the new slot. Choose Online,
+enter a topic, choose Individual or Group, and submit the request.]
 
-[0:55-1:10 | Log out. Sign in as the prepared lecturer account.]
+"The student can search for a lecturer and date, choose an allowed format, and
+send a request. The request starts as Pending."
 
-[1:10-1:50 | Open Publish availability. Enter a future date and start and end
-times. Allow Online consultations and submit.]
+[2:00-3:00 | Log out and sign in as the lecturer. Open Student requests. Approve
+the Pending request and enter a test meeting link if the request is Online.]
 
-"The lecturer publishes an online consultation time. The system checks that
-the time is in the future and does not overlap another slot."
+"The lecturer can see the request and its status. I am approving this request
+and adding the online meeting link."
 
-[1:50-2:05 | Log out. Sign in using the student account just created.]
+[3:00-3:45 | Log out and sign in as the student. Open My consultations. Show the
+Approved status and meeting link.]
 
-[2:05-2:50 | Find the lecturer's slot. Enter a topic, choose Online, choose
-Individual or Group, enter the attendee count if Group is selected, and submit.]
+"The student can see the updated status. The meeting link is available after
+the lecturer approves the request."
 
-"The student finds the open time and sends a request. The request starts as
-Pending."
+[3:45-4:25 | Cancel the Approved consultation and accept the confirmation.]
 
-[2:50-3:05 | Log out. Sign in again as the lecturer and open Student requests.]
+"The student can cancel a Pending or Approved consultation. The system marks
+it Cancelled and releases the slot."
 
-[3:05-3:45 | Approve the Pending online request and enter a valid meeting link.]
+[4:25-5:00 | Point out the final status. Do not start another workflow.]
 
-"The lecturer reviews the request, approves it, and adds the online meeting
-link."
+"This demo showed the main request sequence from D2: check the slot, create the
+Pending request, update its status, and release it on cancellation. The system
+also supports rejection, account management, in-app notifications, reminders,
+and the lecturer dashboard. Thank you. We are happy to answer your questions."
 
-[3:45-4:00 | Log out. Sign in again as the student and open My consultations.]
-
-[4:00-4:25 | Show the Approved status and meeting link.]
-
-"The student can see the updated status and open the link after approval."
-
-[4:25-4:50 | Cancel the Approved consultation and accept the confirmation.]
-
-"Cancelling releases the slot for another student. This completes the live
-demo."
-
-[4:50-5:00 | Finish. Do not start another workflow.]
-
-"Thank you for watching. We are happy to answer your questions."
 
 TIME CHECK
-Presenter 1: 4 minutes maximum
-Presenter 2: 4 minutes maximum
-Presenter 3: 5 minutes maximum; only presenter operating the live demo
-Planned total: about 13 minutes, with up to 2 minutes remaining for questions
+Presenter 1: 3 minutes
+Presenter 2: 4 minutes
+Presenter 3: 5 minutes maximum; the only person operating the system demo
+Planned total: about 12 minutes, including handovers

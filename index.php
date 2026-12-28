@@ -35,7 +35,7 @@ $role = $user['role'];
 $pageTitles = [
     'STUDENT' => ['slots' => 'Find a consultation', 'consultations' => 'My consultations'],
     'LECTURER' => ['create-slot' => 'Publish availability', 'requests' => 'Student requests', 'my-slots' => 'My availability'],
-    'ADMIN' => ['create-account' => 'Create an account', 'accounts' => 'Account directory'],
+    'ADMIN' => ['create-account' => 'Create an account', 'accounts' => 'Account directory', 'activity-log' => 'Slot activity log'],
 ];
 $defaultPages = ['STUDENT' => 'slots', 'LECTURER' => 'requests', 'ADMIN' => 'accounts'];
 $requestedPage = $_GET['page'] ?? '';
@@ -147,6 +147,22 @@ if ($role === 'STUDENT') {
         if (!(bool)$account['is_active']) {
             $accountCounts['inactive']++;
         }
+    }
+    if ($currentPage === 'activity-log') {
+        $activityLogs = $pdo->query(
+            'SELECT a.activity_id, a.event_type, a.slot_id, a.slot_date, a.start_time, a.end_time,
+                    a.allows_face_to_face, a.allows_online, a.location, a.details, a.created_at,
+                    actor.name AS actor_name, actor.role AS actor_role,
+                    lecturer.name AS lecturer_name, student.name AS student_name, c.purpose,
+                    c.consultation_type, c.participant_type, c.attendee_count
+             FROM slot_activity_log a
+             LEFT JOIN users actor ON actor.user_id = a.actor_user_id
+             LEFT JOIN consultation_slots s ON s.slot_id = a.slot_id
+             LEFT JOIN users lecturer ON lecturer.user_id = s.lecturer_id
+             LEFT JOIN consultations c ON c.consultation_id = a.consultation_id
+             LEFT JOIN users student ON student.user_id = c.student_id
+             ORDER BY a.created_at DESC, a.activity_id DESC'
+        )->fetchAll();
     }
     require __DIR__ . '/views/admin.php';
 }

@@ -12,6 +12,7 @@ $navigation = match ($role) {
     default => [
         ['id' => 'create-account', 'label' => 'Add an account', 'href' => 'index.php?page=create-account'],
         ['id' => 'accounts', 'label' => 'Account directory', 'href' => 'index.php?page=accounts'],
+        ['id' => 'activity-log', 'label' => 'Slot activity log', 'href' => 'index.php?page=activity-log'],
     ],
 };
 ?>

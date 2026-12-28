@@ -60,7 +60,7 @@ function flash(string $message, string $type = 'success'): void
 function redirect_home(): never
 {
     $page = $_POST['page'] ?? '';
-    $validPages = ['slots', 'consultations', 'create-slot', 'requests', 'my-slots', 'create-account', 'accounts'];
+    $validPages = ['slots', 'consultations', 'create-slot', 'requests', 'my-slots', 'create-account', 'accounts', 'activity-log'];
     if (is_string($page) && in_array($page, $validPages, true)) {
         header('Location: index.php?page=' . rawurlencode($page));
     } else {

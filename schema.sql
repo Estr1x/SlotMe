@@ -78,6 +78,28 @@ CREATE TABLE IF NOT EXISTS consultations (
     )
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS slot_activity_log (
+    activity_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    actor_user_id INT UNSIGNED NULL,
+    event_type ENUM('SLOT_CREATED', 'SLOT_UPDATED', 'SLOT_REMOVED', 'BOOKED', 'APPROVED', 'REJECTED', 'CANCELLED', 'COMPLETED') NOT NULL,
+    slot_id INT UNSIGNED NULL,
+    consultation_id INT UNSIGNED NULL,
+    slot_date DATE NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    allows_face_to_face BOOLEAN NOT NULL,
+    allows_online BOOLEAN NOT NULL,
+    location VARCHAR(100) NULL,
+    details TEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (activity_id),
+    KEY idx_slot_activity_created (created_at, activity_id),
+    KEY idx_slot_activity_slot (slot_id, created_at),
+    CONSTRAINT fk_slot_activity_actor FOREIGN KEY (actor_user_id) REFERENCES users (user_id) ON DELETE SET NULL,
+    CONSTRAINT fk_slot_activity_slot FOREIGN KEY (slot_id) REFERENCES consultation_slots (slot_id) ON DELETE SET NULL,
+    CONSTRAINT fk_slot_activity_consultation FOREIGN KEY (consultation_id) REFERENCES consultations (consultation_id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS notifications (
     notification_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id INT UNSIGNED NOT NULL,
