@@ -128,7 +128,14 @@ function handle_action(): void
                 $stmt->execute([$slotId, $sessionUser['user_id'], $purpose, $type, $participant, $attendees]);
                 $consultationId = (int)$pdo->lastInsertId();
                 $pdo->prepare('UPDATE consultation_slots SET is_booked = 1 WHERE slot_id = ?')->execute([$slotId]);
-                notify_user((int)$slot['lecturer_id'], $consultationId, 'REQUESTED', 'A student has requested your consultation slot.');
+                notify_user(
+                    (int)$slot['lecturer_id'],
+                    $consultationId,
+                    'REQUESTED',
+                    'A student has requested your consultation slot.',
+                    'New consultation request on SlotMe',
+                    'A student has requested a consultation slot on ' . $slot['slot_date'] . ' at ' . substr((string)$slot['start_time'], 0, 5) . '. Please review the request in SlotMe.'
+                );
                 record_slot_activity('BOOKED', (int)$sessionUser['user_id'], $slot, $consultationId);
                 $pdo->commit();
             } catch (Throwable $exception) {
@@ -158,8 +165,22 @@ function handle_action(): void
                 }
                 $pdo->prepare("UPDATE consultations SET status = 'CANCELLED' WHERE consultation_id = ?")->execute([$consultationId]);
                 $pdo->prepare('UPDATE consultation_slots SET is_booked = 0 WHERE slot_id = ?')->execute([$consultation['slot_id']]);
-                notify_user((int)$consultation['lecturer_id'], $consultationId, 'CANCELLED', 'A student cancelled a consultation.');
-                notify_user((int)$sessionUser['user_id'], $consultationId, 'CANCELLED', 'Your consultation was cancelled.');
+                notify_user(
+                    (int)$consultation['lecturer_id'],
+                    $consultationId,
+                    'CANCELLED',
+                    'A student cancelled a consultation.',
+                    'Consultation cancelled',
+                    'A student cancelled the consultation scheduled for ' . $consultation['slot_date'] . ' at ' . substr((string)$consultation['start_time'], 0, 5) . '.'
+                );
+                notify_user(
+                    (int)$sessionUser['user_id'],
+                    $consultationId,
+                    'CANCELLED',
+                    'Your consultation was cancelled.',
+                    'Consultation cancelled',
+                    'Your consultation scheduled for ' . $consultation['slot_date'] . ' at ' . substr((string)$consultation['start_time'], 0, 5) . ' has been cancelled.'
+                );
                 record_slot_activity('CANCELLED', (int)$sessionUser['user_id'], $consultation, $consultationId);
                 $pdo->commit();
             } catch (Throwable $exception) {
@@ -340,8 +361,29 @@ function handle_action(): void
                     $pdo->prepare('UPDATE consultation_slots SET is_booked = 0 WHERE slot_id = ?')->execute([$consultation['slot_id']]);
                 }
                 $message = 'Your consultation was ' . strtolower($newStatus) . '.';
-                notify_user((int)$consultation['student_id'], $consultationId, $newStatus, $message);
-                notify_user((int)$sessionUser['user_id'], $consultationId, $newStatus, 'Consultation status updated to ' . strtolower($newStatus) . '.');
+                $emailDetails = 'The consultation for ' . $consultation['slot_date'] . ' at ' . substr((string)$consultation['start_time'], 0, 5) . ' was ' . strtolower($newStatus) . '.';
+                if ($newStatus === 'REJECTED' && $reason !== '') {
+                    $emailDetails .= ' Lecturer\'s note: ' . $reason;
+                }
+                if ($newStatus === 'APPROVED' && $consultation['consultation_type'] === 'ONLINE' && $meetingLink !== '') {
+                    $emailDetails .= ' Meeting link: ' . $meetingLink;
+                }
+                notify_user(
+                    (int)$consultation['student_id'],
+                    $consultationId,
+                    $newStatus,
+                    $message,
+                    'Consultation ' . strtolower($newStatus) . ' - SlotMe',
+                    $emailDetails
+                );
+                notify_user(
+                    (int)$sessionUser['user_id'],
+                    $consultationId,
+                    $newStatus,
+                    'Consultation status updated to ' . strtolower($newStatus) . '.',
+                    'Consultation status updated - SlotMe',
+                    'You updated the consultation status to ' . strtolower($newStatus) . ' for ' . $consultation['slot_date'] . ' at ' . substr((string)$consultation['start_time'], 0, 5) . '.'
+                );
                 record_slot_activity($newStatus, (int)$sessionUser['user_id'], $consultation, $consultationId);
                 $pdo->commit();
             } catch (Throwable $exception) {

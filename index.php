@@ -33,11 +33,11 @@ if (!$user) {
 
 $role = $user['role'];
 $pageTitles = [
-    'STUDENT' => ['slots' => 'Find a consultation', 'consultations' => 'My consultations'],
-    'LECTURER' => ['create-slot' => 'Publish availability', 'requests' => 'Student requests', 'my-slots' => 'My availability'],
-    'ADMIN' => ['create-account' => 'Create an account', 'accounts' => 'Account directory', 'activity-log' => 'Slot activity log'],
+    'STUDENT' => ['dashboard' => 'Student dashboard', 'slots' => 'Find a consultation', 'consultations' => 'My consultations'],
+    'LECTURER' => ['dashboard' => 'Lecturer dashboard', 'create-slot' => 'Publish availability', 'requests' => 'Student requests', 'my-slots' => 'My availability'],
+    'ADMIN' => ['dashboard' => 'Admin dashboard', 'create-account' => 'Create an account', 'accounts' => 'Account directory', 'activity-log' => 'Slot activity log'],
 ];
-$defaultPages = ['STUDENT' => 'slots', 'LECTURER' => 'requests', 'ADMIN' => 'accounts'];
+$defaultPages = ['STUDENT' => 'dashboard', 'LECTURER' => 'dashboard', 'ADMIN' => 'dashboard'];
 $requestedPage = $_GET['page'] ?? '';
 $currentPage = is_string($requestedPage) && isset($pageTitles[$role][$requestedPage])
     ? $requestedPage
@@ -95,7 +95,9 @@ if ($role === 'STUDENT') {
     $remindersStmt = $pdo->prepare(
         "SELECT c.consultation_id, s.slot_date, s.start_time, u.name AS lecturer_name
          FROM consultations c JOIN consultation_slots s ON s.slot_id = c.slot_id JOIN users u ON u.user_id = s.lecturer_id
-         WHERE c.student_id = ? AND c.status = 'APPROVED' AND TIMESTAMP(s.slot_date, s.start_time) BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 24 HOUR)
+         WHERE c.student_id = ? AND c.status = 'APPROVED'
+           AND TIMESTAMP(s.slot_date, s.start_time) > NOW()
+           AND (s.slot_date = CURDATE() OR TIMESTAMP(s.slot_date, s.start_time) <= DATE_ADD(NOW(), INTERVAL 1 HOUR))
          ORDER BY s.slot_date, s.start_time"
     );
     $remindersStmt->execute([$user['user_id']]);
@@ -125,7 +127,9 @@ if ($role === 'STUDENT') {
     $remindersStmt = $pdo->prepare(
         "SELECT c.consultation_id, s.slot_date, s.start_time, u.name AS student_name
          FROM consultations c JOIN consultation_slots s ON s.slot_id = c.slot_id JOIN users u ON u.user_id = c.student_id
-         WHERE s.lecturer_id = ? AND c.status = 'APPROVED' AND TIMESTAMP(s.slot_date, s.start_time) BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 24 HOUR)
+         WHERE s.lecturer_id = ? AND c.status = 'APPROVED'
+           AND TIMESTAMP(s.slot_date, s.start_time) > NOW()
+           AND (s.slot_date = CURDATE() OR TIMESTAMP(s.slot_date, s.start_time) <= DATE_ADD(NOW(), INTERVAL 1 HOUR))
          ORDER BY s.slot_date, s.start_time"
     );
     $remindersStmt->execute([$user['user_id']]);

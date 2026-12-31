@@ -3,6 +3,19 @@ $role = 'LECTURER';
 require __DIR__ . '/layout-top.php';
 $openSlotCount = count(array_filter($slots, static fn(array $slot): bool => !(bool)$slot['is_booked'] && strtotime($slot['slot_date'] . ' ' . $slot['start_time']) > time()));
 ?>
+<?php if ($currentPage === 'dashboard'): ?>
+<section class="welcome-row">
+    <div><p class="section-kicker">LECTURER OVERVIEW</p><h2>Welcome, <?= e($user['name']) ?>.</h2><p>Review student requests and manage your consultation availability.</p></div>
+    <a class="button primary" href="index.php?page=create-slot">+ Publish a time</a>
+</section>
+<section class="summary-strip" aria-label="Lecturer dashboard summary">
+    <div class="summary-item"><span class="summary-icon olive">◷</span><div><strong><?= $openSlotCount ?></strong><span>open slots</span></div></div>
+    <div class="summary-item"><span class="summary-icon amber">…</span><div><strong><?= $counts['PENDING'] ?></strong><span>need a reply</span></div></div>
+    <div class="summary-item"><span class="summary-icon green">✓</span><div><strong><?= $counts['APPROVED'] ?></strong><span>approved</span></div></div>
+    <div class="summary-item"><span class="summary-icon lilac">↗</span><div><strong><?= count($reminders) ?></strong><span>upcoming today</span></div></div>
+</section>
+<?php endif; ?>
+
 <section class="welcome-row">
     <?php if ($currentPage === 'requests'): ?>
         <div><p class="section-kicker">YOUR TIME, WELL SPENT</p><h2>Make room for your students.</h2><p>Review requests and keep each consultation moving with a clear status.</p></div>
@@ -15,7 +28,7 @@ $openSlotCount = count(array_filter($slots, static fn(array $slot): bool => !(bo
     <?php endif; ?>
 </section>
 <?php if ($reminders): ?>
-<section class="notice reminder"><span class="notice-mark">↗</span><div><strong>Coming up in the next 24 hours</strong>
+<section class="notice reminder"><span class="notice-mark">↗</span><div><strong>Coming up today or within the next hour</strong>
     <?php foreach ($reminders as $reminder): ?><p><?= e(date('D, M j · g:i a', strtotime($reminder['slot_date'] . ' ' . $reminder['start_time']))) ?> · <?= e($reminder['student_name']) ?></p><?php endforeach; ?></div>
 </section>
 <?php endif; ?>

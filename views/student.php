@@ -5,6 +5,19 @@ $lecturerFilterValue = is_string($_GET['lecturer_id'] ?? null) ? $_GET['lecturer
 $dateFilterValue = is_string($_GET['slot_date'] ?? null) ? $_GET['slot_date'] : '';
 $typeFilterValue = is_string($_GET['slot_type'] ?? null) ? $_GET['slot_type'] : '';
 ?>
+<?php if ($currentPage === 'dashboard'): ?>
+<section class="welcome-row">
+    <div><p class="section-kicker">STUDENT OVERVIEW</p><h2>Welcome, <?= e($user['name']) ?>.</h2><p>Keep track of your consultation requests and upcoming sessions.</p></div>
+    <a class="button primary" href="index.php?page=slots">Find a slot</a>
+</section>
+<section class="summary-strip" aria-label="Student dashboard summary">
+    <div class="summary-item"><span class="summary-icon olive">◷</span><div><strong><?= count($availableSlots) ?></strong><span>open slots</span></div></div>
+    <div class="summary-item"><span class="summary-icon amber">…</span><div><strong><?= $counts['PENDING'] ?></strong><span>awaiting reply</span></div></div>
+    <div class="summary-item"><span class="summary-icon green">✓</span><div><strong><?= $counts['APPROVED'] ?></strong><span>approved</span></div></div>
+    <div class="summary-item"><span class="summary-icon lilac">↗</span><div><strong><?= count($reminders) ?></strong><span>upcoming today</span></div></div>
+</section>
+<?php endif; ?>
+
 <section class="welcome-row">
     <?php if ($currentPage === 'slots'): ?>
         <div><p class="section-kicker">MAKE TIME FOR THE BIG QUESTIONS</p><h2>Good conversations start here.</h2><p>Browse a lecturer's open hours and book a time to talk through your next step.</p></div>

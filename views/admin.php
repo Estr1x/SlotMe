@@ -2,6 +2,19 @@
 $role = 'ADMIN';
 require __DIR__ . '/layout-top.php';
 ?>
+<?php if ($currentPage === 'dashboard'): ?>
+<section class="welcome-row">
+    <div><p class="section-kicker">ADMIN OVERVIEW</p><h2>Welcome, <?= e($user['name']) ?>.</h2><p>Manage users and monitor SlotMe activity.</p></div>
+    <a class="button primary" href="index.php?page=create-account">+ Add an account</a>
+</section>
+<section class="summary-strip admin-summary" aria-label="Admin dashboard summary">
+    <div class="summary-item"><span class="summary-icon olive">◎</span><div><strong><?= $accountCounts['total'] ?></strong><span>all accounts</span></div></div>
+    <div class="summary-item"><span class="summary-icon green">S</span><div><strong><?= $accountCounts['students'] ?></strong><span>students</span></div></div>
+    <div class="summary-item"><span class="summary-icon lilac">L</span><div><strong><?= $accountCounts['lecturers'] ?></strong><span>lecturers</span></div></div>
+    <div class="summary-item"><span class="summary-icon amber">Ⅱ</span><div><strong><?= $accountCounts['inactive'] ?></strong><span>inactive</span></div></div>
+</section>
+<?php endif; ?>
+
 <section class="welcome-row">
     <?php if ($currentPage === 'create-account'): ?>
         <div><p class="section-kicker">NEW PERSON</p><h2>Access starts with an account.</h2><p>Create a student or lecturer account so they can start using SlotMe.</p></div>

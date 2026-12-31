@@ -1,15 +1,18 @@
 <?php
 $navigation = match ($role) {
     'STUDENT' => [
+        ['id' => 'dashboard', 'label' => 'Dashboard', 'href' => 'index.php?page=dashboard'],
         ['id' => 'slots', 'label' => 'Find a slot', 'href' => 'index.php?page=slots'],
         ['id' => 'consultations', 'label' => 'My consultations', 'href' => 'index.php?page=consultations'],
     ],
     'LECTURER' => [
+        ['id' => 'dashboard', 'label' => 'Dashboard', 'href' => 'index.php?page=dashboard'],
         ['id' => 'create-slot', 'label' => 'Publish availability', 'href' => 'index.php?page=create-slot'],
         ['id' => 'requests', 'label' => 'Student requests', 'href' => 'index.php?page=requests'],
         ['id' => 'my-slots', 'label' => 'My slots', 'href' => 'index.php?page=my-slots'],
     ],
     default => [
+        ['id' => 'dashboard', 'label' => 'Dashboard', 'href' => 'index.php?page=dashboard'],
         ['id' => 'create-account', 'label' => 'Add an account', 'href' => 'index.php?page=create-account'],
         ['id' => 'accounts', 'label' => 'Account directory', 'href' => 'index.php?page=accounts'],
         ['id' => 'activity-log', 'label' => 'Slot activity log', 'href' => 'index.php?page=activity-log'],

@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS notifications (
     notification_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id INT UNSIGNED NOT NULL,
     consultation_id INT UNSIGNED NULL,
-    type ENUM('REQUESTED', 'APPROVED', 'REJECTED', 'CANCELLED', 'COMPLETED') NOT NULL,
+    type ENUM('REQUESTED', 'APPROVED', 'REJECTED', 'CANCELLED', 'COMPLETED', 'REMINDER') NOT NULL,
     channel ENUM('IN_APP', 'EMAIL') NOT NULL DEFAULT 'IN_APP',
     message VARCHAR(255) NOT NULL,
     is_read BOOLEAN NOT NULL DEFAULT FALSE,
@@ -114,3 +114,6 @@ CREATE TABLE IF NOT EXISTS notifications (
     CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
     CONSTRAINT fk_notifications_consultation FOREIGN KEY (consultation_id) REFERENCES consultations (consultation_id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
+
+ALTER TABLE notifications
+    MODIFY COLUMN type ENUM('REQUESTED', 'APPROVED', 'REJECTED', 'CANCELLED', 'COMPLETED', 'REMINDER') NOT NULL;

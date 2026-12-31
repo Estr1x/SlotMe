@@ -4,6 +4,8 @@ declare(strict_types=1);
 date_default_timezone_set('Asia/Kuala_Lumpur');
 
 $config = require __DIR__ . '/../config.php';
+$GLOBALS['slotme_config'] = $config;
+require_once __DIR__ . '/mail.php';
 $dsn = sprintf(
     'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
     $config['db_host'],
@@ -60,7 +62,7 @@ function flash(string $message, string $type = 'success'): void
 function redirect_home(): never
 {
     $page = $_POST['page'] ?? '';
-    $validPages = ['slots', 'consultations', 'create-slot', 'requests', 'my-slots', 'create-account', 'accounts', 'activity-log'];
+    $validPages = ['dashboard', 'slots', 'consultations', 'create-slot', 'requests', 'my-slots', 'create-account', 'accounts', 'activity-log'];
     if (is_string($page) && in_array($page, $validPages, true)) {
         header('Location: index.php?page=' . rawurlencode($page));
     } else {
@@ -116,13 +118,39 @@ function positive_int(string $key): int
     return $value;
 }
 
-function notify_user(int $userId, ?int $consultationId, string $type, string $message): void
+function notify_user(
+    int $userId,
+    ?int $consultationId,
+    string $type,
+    string $message,
+    ?string $emailSubject = null,
+    ?string $emailBody = null
+): void
 {
     global $pdo;
     $stmt = $pdo->prepare(
         'INSERT INTO notifications (user_id, consultation_id, type, channel, message) VALUES (?, ?, ?, "IN_APP", ?)'
     );
     $stmt->execute([$userId, $consultationId, $type, $message]);
+
+    if (($GLOBALS['slotme_config']['email_enabled'] ?? false) && $emailSubject !== null) {
+        $userStmt = $pdo->prepare('SELECT name, email FROM users WHERE user_id = ? AND is_active = 1');
+        $userStmt->execute([$userId]);
+        $recipient = $userStmt->fetch();
+        if ($recipient && send_email(
+            (string)$recipient['email'],
+            (string)$recipient['name'],
+            $emailSubject,
+            $emailBody ?? $message
+        )) {
+            $emailStmt = $pdo->prepare(
+                'INSERT INTO notifications
+                 (user_id, consultation_id, type, channel, message, is_read)
+                 VALUES (?, ?, ?, "EMAIL", ?, 1)'
+            );
+            $emailStmt->execute([$userId, $consultationId, $type, $message . ' Email sent.']);
+        }
+    }
 }
 
 function consultation_type_label(string $type): string
